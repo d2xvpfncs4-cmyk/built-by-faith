@@ -6,6 +6,7 @@
 <title>Built By Faith</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>const _supabaseLib = window.supabase;</script>
 <style>
   :root {
     --black: #0a0a0a;
@@ -1356,7 +1357,7 @@
 
 <script>
 // ========== SUPABASE CONFIG ==========
-let supabase = null;
+let sbClient = null;
 let currentUser = null;
 let currentUserName = '';
 
@@ -1443,7 +1444,7 @@ function initSupabase() {
   const url = localStorage.getItem('bbf_sb_url');
   const key = localStorage.getItem('bbf_sb_key');
   if (!url || !key) return false;
-  supabase = window.supabase.createClient(url, key);
+  sbClient = _supabaseLib.createClient(url, key);
   return true;
 }
 
@@ -1453,7 +1454,7 @@ function saveSupabaseConfig() {
   if (!url || !key) { alert('Please enter both URL and key.'); return; }
   localStorage.setItem('bbf_sb_url', url);
   localStorage.setItem('bbf_sb_key', key);
-  supabase = window.supabase.createClient(url, key);
+  sbClient = _supabaseLib.createClient(url, key);
   showAuthScreen();
 }
 
@@ -1497,30 +1498,30 @@ function showAuthError(msg) {
 }
 
 async function signIn() {
-  if (!supabase) { showAuthError('Supabase not configured. Click "Configure Supabase" below.'); return; }
+  if (!sbClient) { showAuthError('Supabase not configured. Click "Configure Supabase" below.'); return; }
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
   if (error) { showAuthError(error.message); return; }
   await loadApp(data.user);
 }
 
 async function signUp() {
-  if (!supabase) { showAuthError('Supabase not configured.'); return; }
+  if (!sbClient) { showAuthError('Supabase not configured.'); return; }
   const name = document.getElementById('signup-name').value.trim();
   const email = document.getElementById('signup-email').value.trim();
   const password = document.getElementById('signup-password').value;
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await sbClient.auth.signUp({ email, password });
   if (error) { showAuthError(error.message); return; }
   if (data.user) {
-    await supabase.from('user_profiles').upsert({ id: data.user.id, display_name: name });
+    await sbClient.from('user_profiles').upsert({ id: data.user.id, display_name: name });
     showToast('Account created! Check your email to confirm.');
     switchAuthTab('login');
   }
 }
 
 async function signOut() {
-  if (supabase) await supabase.auth.signOut();
+  if (supabase) await sbClient.auth.signOut();
   currentUser = null;
   showAuthScreen();
 }
@@ -1533,7 +1534,7 @@ async function loadApp(user) {
   document.getElementById('app').style.display = 'block';
 
   // Load profile
-  const { data: profile } = await supabase.from('user_profiles').select('*').eq('id', user.id).single();
+  const { data: profile } = await sbClient.from('user_profiles').select('*').eq('id', user.id).single();
   if (profile) {
     currentUserName = profile.display_name || user.email.split('@')[0];
     goals.calories = profile.goal_calories || 2500;
@@ -1548,7 +1549,7 @@ async function loadApp(user) {
     document.getElementById('settings-name').value = currentUserName;
   } else {
     currentUserName = user.email.split('@')[0];
-    await supabase.from('user_profiles').upsert({ id: user.id, display_name: currentUserName });
+    await sbClient.from('user_profiles').upsert({ id: user.id, display_name: currentUserName });
   }
 
   document.getElementById('user-name-display').textContent = currentUserName;
@@ -1634,20 +1635,20 @@ async function updateDashboardStats() {
   const weekStart = getWeekStart();
 
   // Workouts this week
-  const { data: wk } = await supabase.from('workouts').select('id').eq('user_id', currentUser.id).gte('date', weekStart).neq('type','rest');
+  const { data: wk } = await sbClient.from('workouts').select('id').eq('user_id', currentUser.id).gte('date', weekStart).neq('type','rest');
   document.getElementById('stat-workouts').textContent = wk ? wk.length : 0;
 
   // Calories today
-  const { data: nut } = await supabase.from('nutrition_logs').select('calories').eq('user_id', currentUser.id).eq('date', today);
+  const { data: nut } = await sbClient.from('nutrition_logs').select('calories').eq('user_id', currentUser.id).eq('date', today);
   const totalCal = nut ? nut.reduce((s,r) => s + (r.calories||0), 0) : 0;
   document.getElementById('stat-calories').textContent = totalCal;
 
   // Latest weight
-  const { data: met } = await supabase.from('body_metrics').select('weight').eq('user_id', currentUser.id).order('date',{ascending:false}).limit(1);
+  const { data: met } = await sbClient.from('body_metrics').select('weight').eq('user_id', currentUser.id).order('date',{ascending:false}).limit(1);
   document.getElementById('stat-weight').textContent = met && met.length ? met[0].weight + ' lbs' : '—';
 
   // Verse count
-  const { data: vrs } = await supabase.from('scripture_logs').select('id').eq('user_id', currentUser.id);
+  const { data: vrs } = await sbClient.from('scripture_logs').select('id').eq('user_id', currentUser.id);
   document.getElementById('stat-verses').textContent = vrs ? vrs.length : 0;
 }
 
@@ -1742,7 +1743,7 @@ function saveDayType() {
 }
 
 async function savePlan() {
-  await supabase.from('user_profiles').upsert({ id: currentUser.id, weekly_plan: weeklyPlan, updated_at: new Date().toISOString() });
+  await sbClient.from('user_profiles').upsert({ id: currentUser.id, weekly_plan: weeklyPlan, updated_at: new Date().toISOString() });
   showToast('Weekly plan saved!');
   showTodaysPlan();
 }
@@ -1807,7 +1808,7 @@ async function saveWorkout() {
     if (name) exercises.push({ name, sets: parseInt(sets)||null, reps: parseInt(reps)||null, weight: parseFloat(weight)||null });
   });
 
-  const { error } = await supabase.from('workouts').insert({
+  const { error } = await sbClient.from('workouts').insert({
     user_id: currentUser.id,
     date: getDateStr(new Date()),
     type, notes, duration,
@@ -1823,7 +1824,7 @@ async function saveWorkout() {
 
 // ========== HISTORY ==========
 async function loadHistory() {
-  const { data } = await supabase.from('workouts').select('*').eq('user_id', currentUser.id).order('date', {ascending:false}).limit(30);
+  const { data } = await sbClient.from('workouts').select('*').eq('user_id', currentUser.id).order('date', {ascending:false}).limit(30);
   const el = document.getElementById('history-content');
   if (!data || !data.length) { el.innerHTML = '<p class="text-mist italic">No workouts logged yet. Hit the gym!</p>'; return; }
   el.innerHTML = data.map(w => {
@@ -1843,7 +1844,7 @@ async function loadHistory() {
 async function loadNutrition() {
   const dateStr = getDateStr(currentNutritionDate);
   document.getElementById('nutrition-date-display').textContent = currentNutritionDate.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
-  const { data } = await supabase.from('nutrition_logs').select('*').eq('user_id', currentUser.id).eq('date', dateStr).order('created_at');
+  const { data } = await sbClient.from('nutrition_logs').select('*').eq('user_id', currentUser.id).eq('date', dateStr).order('created_at');
   renderNutritionLog(data || []);
 }
 
@@ -1895,7 +1896,7 @@ function renderNutritionLog(entries) {
 async function addFood() {
   const name = document.getElementById('food-name').value.trim();
   if (!name) { showToast('Enter a food name'); return; }
-  const { error } = await supabase.from('nutrition_logs').insert({
+  const { error } = await sbClient.from('nutrition_logs').insert({
     user_id: currentUser.id,
     date: getDateStr(currentNutritionDate),
     meal: document.getElementById('food-meal').value,
@@ -1913,14 +1914,14 @@ async function addFood() {
 }
 
 async function deleteFood(id) {
-  await supabase.from('nutrition_logs').delete().eq('id', id);
+  await sbClient.from('nutrition_logs').delete().eq('id', id);
   loadNutrition();
   updateDashboardStats();
 }
 
 // ========== BODY METRICS ==========
 async function loadMetrics() {
-  const { data } = await supabase.from('body_metrics').select('*').eq('user_id', currentUser.id).order('date', {ascending:false}).limit(20);
+  const { data } = await sbClient.from('body_metrics').select('*').eq('user_id', currentUser.id).order('date', {ascending:false}).limit(20);
   renderMetrics(data || []);
 }
 
@@ -1952,7 +1953,7 @@ async function saveMetrics() {
   const waist = parseFloat(document.getElementById('metric-waist').value) || null;
   const notes = document.getElementById('metric-notes').value;
   if (!weight && !bf && !waist) { showToast('Enter at least one metric'); return; }
-  const { error } = await supabase.from('body_metrics').insert({ user_id: currentUser.id, date: getDateStr(new Date()), weight, body_fat: bf, waist, notes });
+  const { error } = await sbClient.from('body_metrics').insert({ user_id: currentUser.id, date: getDateStr(new Date()), weight, body_fat: bf, waist, notes });
   if (error) { showToast('Error: ' + error.message); return; }
   ['metric-weight','metric-bf','metric-waist','metric-notes'].forEach(id => document.getElementById(id).value = '');
   loadMetrics();
@@ -1962,7 +1963,7 @@ async function saveMetrics() {
 
 // ========== SCRIPTURE ==========
 async function loadVerses() {
-  const { data } = await supabase.from('scripture_logs').select('*').eq('user_id', currentUser.id).order('created_at', {ascending:false});
+  const { data } = await sbClient.from('scripture_logs').select('*').eq('user_id', currentUser.id).order('created_at', {ascending:false});
   renderVerses(data || []);
 }
 
@@ -1995,7 +1996,7 @@ async function saveVerse() {
   const ref = document.getElementById('verse-ref-input').value.trim();
   const reflection = document.getElementById('verse-reflection-input').value.trim();
   if (!text) { showToast('Enter a verse'); return; }
-  const { error } = await supabase.from('scripture_logs').insert({ user_id: currentUser.id, date: getDateStr(new Date()), verse_text: text, reference: ref, reflection });
+  const { error } = await sbClient.from('scripture_logs').insert({ user_id: currentUser.id, date: getDateStr(new Date()), verse_text: text, reference: ref, reflection });
   if (error) { showToast('Error: ' + error.message); return; }
   closeModal('verse-modal');
   loadVerses();
@@ -2004,7 +2005,7 @@ async function saveVerse() {
 }
 
 async function deleteVerse(id) {
-  await supabase.from('scripture_logs').delete().eq('id', id);
+  await sbClient.from('scripture_logs').delete().eq('id', id);
   loadVerses();
   updateDashboardStats();
 }
@@ -2015,7 +2016,7 @@ async function saveGoals() {
   goals.protein = parseInt(document.getElementById('goal-protein').value)||180;
   goals.carbs = parseInt(document.getElementById('goal-carbs').value)||250;
   goals.fat = parseInt(document.getElementById('goal-fat').value)||80;
-  await supabase.from('user_profiles').upsert({ id: currentUser.id, goal_calories: goals.calories, goal_protein: goals.protein, goal_carbs: goals.carbs, goal_fat: goals.fat, updated_at: new Date().toISOString() });
+  await sbClient.from('user_profiles').upsert({ id: currentUser.id, goal_calories: goals.calories, goal_protein: goals.protein, goal_carbs: goals.carbs, goal_fat: goals.fat, updated_at: new Date().toISOString() });
   showToast('Goals saved!');
 }
 
@@ -2025,7 +2026,7 @@ async function saveName() {
   currentUserName = name;
   document.getElementById('user-name-display').textContent = name;
   document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
-  await supabase.from('user_profiles').upsert({ id: currentUser.id, display_name: name, updated_at: new Date().toISOString() });
+  await sbClient.from('user_profiles').upsert({ id: currentUser.id, display_name: name, updated_at: new Date().toISOString() });
   showToast('Name updated!');
 }
 
@@ -2100,14 +2101,14 @@ window.addEventListener('load', async () => {
     return;
   }
 
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { session } } = await sbClient.auth.getSession();
   if (session?.user) {
     await loadApp(session.user);
   } else {
     showAuthScreen();
   }
 
-  supabase.auth.onAuthStateChange(async (event, session) => {
+  sbClient.auth.onAuthStateChange(async (event, session) => {
     if (event === 'SIGNED_IN' && session?.user && !currentUser) {
       await loadApp(session.user);
     } else if (event === 'SIGNED_OUT') {
