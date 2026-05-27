@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Built By Faith</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --black: #0a0a0a;
+    --charcoal: #141414;
+    --iron: #1e1e1e;
+    --steel: #2a2a2a;
+    --ash: #3d3d3d;
+    --mist: #888;
+    --silver: #ccc;
+    --white: #f5f0e8;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --gold-dim: #7a6030;
+    --crimson: #8b1a1a;
+    --verse-bg: #1a1508;
+    --success: #2d6a4f;
+    --danger: #7b2d2d;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'Crimson Pro', Georgia, serif;
+    --font-mono: 'DM Mono', monospace;
+    --radius: 4px;
+    --radius-lg: 10px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.6);
+    --glow: 0 0 20px rgba(201,168,76,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 17px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ---- NOISE TEXTURE OVERLAY ---- */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.6;
+  }
+
+  /* ---- AUTH SCREEN ---- */
+  #auth-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+    background: radial-gradient(ellipse at 50% 0%, #1a1200 0%, var(--black) 70%);
+  }
+
+  .auth-cross {
+    font-size: 3rem;
+    margin-bottom: 0.5rem;
+    animation: fadeIn 1s ease;
+  }
+
+  .auth-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 10vw, 6rem);
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    text-align: center;
+    line-height: 1;
+    text-shadow: 0 0 60px rgba(201,168,76,0.3);
+    animation: fadeIn 1s ease 0.2s both;
+  }
+
+  .auth-tagline {
+    font-family: var(--font-body);
+    font-style: italic;
+    color: var(--mist);
+    font-size: 1.1rem;
+    margin: 0.75rem 0 2.5rem;
+    text-align: center;
+    animation: fadeIn 1s ease 0.4s both;
+  }
+
+  .auth-box {
+    background: var(--charcoal);
+    border: 1px solid var(--ash);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: var(--shadow);
+    animation: slideUp 0.6s ease 0.5s both;
+  }
+
+  .auth-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--ash);
+  }
+
+  .auth-tab {
+    flex: 1;
+    padding: 0.6rem;
+    background: none;
+    border: none;
+    color: var(--mist);
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: color 0.2s;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+
+  .auth-tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  .form-group {
+    margin-bottom: 1rem;
+  }
+
+  .form-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: var(--mist);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .form-input {
+    width: 100%;
+    background: var(--iron);
+    border: 1px solid var(--ash);
+    border-radius: var(--radius);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    padding: 0.65rem 0.9rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  .form-input:focus {
+    border-color: var(--gold-dim);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.08);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font-display);
+    letter-spacing: 0.08em;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+
+  .btn-gold {
+    background: var(--gold);
+    color: var(--black);
+    width: 100%;
+    font-size: 1.1rem;
+  }
+
+  .btn-gold:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--ash);
+    color: var(--silver);
+  }
+
+  .btn-outline:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+  .btn-sm {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.85rem;
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: var(--white);
+  }
+
+  .btn-success {
+    background: var(--success);
+    color: var(--white);
+  }
+
+  .auth-error {
+    background: rgba(139,26,26,0.2);
+    border: 1px solid var(--crimson);
+    border-radius: var(--radius);
+    padding: 0.6rem 0.9rem;
+    font-size: 0.9rem;
+    color: #e88;
+    margin-bottom: 1rem;
+    display: none;
+  }
+
+  /* ---- SUPABASE SETUP SCREEN ---- */
+  #setup-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+    background: radial-gradient(ellipse at 50% 0%, #1a1200 0%, var(--black) 70%);
+  }
+
+  .setup-box {
+    background: var(--charcoal);
+    border: 1px solid var(--gold-dim);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: var(--shadow);
+  }
+
+  .setup-title {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+  }
+
+  .setup-desc {
+    color: var(--mist);
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+    line-height: 1.5;
+  }
+
+  .setup-desc a { color: var(--gold); }
+
+  .setup-note {
+    background: var(--verse-bg);
+    border: 1px solid var(--gold-dim);
+    border-radius: var(--radius);
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+    color: var(--gold-light);
+    margin-bottom: 1.5rem;
+    font-family: var(--font-mono);
+    line-height: 1.6;
+  }
+
+  /* ---- APP LAYOUT ---- */
+  #app {
+    display: none;
+    min-height: 100vh;
+  }
+
+  /* SIDEBAR NAV */
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 220px;
+    background: var(--charcoal);
+    border-right: 1px solid var(--steel);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    transition: transform 0.3s ease;
+  }
+
+  .sidebar-logo {
+    padding: 1.5rem 1.25rem 1rem;
+    border-bottom: 1px solid var(--steel);
+  }
+
+  .sidebar-logo-text {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    color: var(--gold);
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+
+  .sidebar-logo-sub {
+    font-family: var(--font-body);
+    font-style: italic;
+    font-size: 0.8rem;
+    color: var(--mist);
+    margin-top: 0.2rem;
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    padding: 1rem 0;
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    padding: 0.5rem 1.25rem 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--ash);
+    text-transform: uppercase;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1.25rem;
+    color: var(--mist);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 0.95rem;
+    border-left: 3px solid transparent;
+    font-family: var(--font-body);
+  }
+
+  .nav-item:hover { color: var(--white); background: var(--steel); }
+
+  .nav-item.active {
+    color: var(--gold);
+    border-left-color: var(--gold);
+    background: rgba(201,168,76,0.06);
+  }
+
+  .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--steel);
+  }
+
+  .user-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.85rem;
+    color: var(--mist);
+    margin-bottom: 0.75rem;
+  }
+
+  .user-avatar {
+    width: 28px;
+    height: 28px;
+    background: var(--gold-dim);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    color: var(--gold-light);
+  }
+
+  /* MAIN CONTENT */
+  .main {
+    margin-left: 220px;
+    padding: 2rem;
+    min-height: 100vh;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--steel);
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    letter-spacing: 0.05em;
+    color: var(--white);
+    line-height: 1;
+  }
+
+  .page-subtitle {
+    color: var(--mist);
+    font-style: italic;
+    margin-top: 0.3rem;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--charcoal);
+    border: 1px solid var(--steel);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    letter-spacing: 0.05em;
+    color: var(--gold);
+    margin-bottom: 1rem;
+  }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+
+  /* STAT CARDS */
+  .stat-card {
+    background: var(--charcoal);
+    border: 1px solid var(--steel);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    color: var(--gold);
+    letter-spacing: 0.03em;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--mist);
+    text-transform: uppercase;
+    margin-top: 0.3rem;
+  }
+
+  /* VERSE CARD */
+  .verse-card {
+    background: var(--verse-bg);
+    border: 1px solid var(--gold-dim);
+    border-radius: var(--radius-lg);
+    padding: 1.75rem 2rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--glow);
+  }
+
+  .verse-card::before {
+    content: '\201C';
+    position: absolute;
+    top: -0.5rem;
+    left: 1rem;
+    font-size: 8rem;
+    color: var(--gold-dim);
+    font-family: Georgia, serif;
+    line-height: 1;
+    opacity: 0.4;
+  }
+
+  .verse-text {
+    font-family: var(--font-body);
+    font-size: 1.35rem;
+    font-style: italic;
+    color: var(--white);
+    line-height: 1.7;
+    position: relative;
+    z-index: 1;
+  }
+
+  .verse-ref {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+    margin-top: 0.75rem;
+    display: block;
+  }
+
+  /* WEEK PLANNER */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+  }
+
+  .day-card {
+    background: var(--iron);
+    border: 1px solid var(--steel);
+    border-radius: var(--radius);
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .day-card:hover { border-color: var(--gold-dim); background: var(--steel); }
+
+  .day-card.today { border-color: var(--gold); background: rgba(201,168,76,0.08); }
+
+  .day-card.has-workout { border-color: var(--gold-dim); }
+
+  .day-name {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: var(--mist);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .day-date {
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    color: var(--white);
+    line-height: 1;
+  }
+
+  .day-type {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+    margin-top: 0.4rem;
+    text-transform: uppercase;
+  }
+
+  .day-check {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    color: var(--gold);
+    font-size: 0.7rem;
+  }
+
+  /* WORKOUT LOG */
+  .exercise-row {
+    display: grid;
+    grid-template-columns: 1fr 80px 80px 80px auto;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--steel);
+  }
+
+  .exercise-row:last-child { border-bottom: none; }
+
+  .exercise-name {
+    font-size: 0.95rem;
+  }
+
+  .set-input {
+    background: var(--iron);
+    border: 1px solid var(--ash);
+    border-radius: var(--radius);
+    color: var(--white);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    padding: 0.35rem 0.5rem;
+    text-align: center;
+    width: 100%;
+    outline: none;
+  }
+
+  .set-input:focus { border-color: var(--gold-dim); }
+
+  .col-header {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--mist);
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  /* NUTRITION */
+  .macro-bar-wrap {
+    margin-bottom: 0.5rem;
+  }
+
+  .macro-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--mist);
+    margin-bottom: 0.3rem;
+  }
+
+  .macro-bar {
+    height: 6px;
+    background: var(--steel);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .macro-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  .fill-protein { background: #6eb5c0; }
+  .fill-carbs { background: #c0a86e; }
+  .fill-fat { background: #c06e6e; }
+  .fill-calories { background: var(--gold); }
+
+  /* FOOD LOG */
+  .food-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--steel);
+    font-size: 0.9rem;
+  }
+
+  .food-macros {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--mist);
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  /* BODY METRICS */
+  .metric-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .metric-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    background: var(--iron);
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+  }
+
+  .metric-date {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--mist);
+  }
+
+  .metric-val {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: 0.03em;
+  }
+
+  /* VERSE LOG */
+  .verse-log-item {
+    padding: 1rem;
+    background: var(--verse-bg);
+    border: 1px solid var(--gold-dim);
+    border-radius: var(--radius);
+    margin-bottom: 0.75rem;
+  }
+
+  .verse-log-text {
+    font-style: italic;
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 0.4rem;
+  }
+
+  .verse-log-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--gold-dim);
+  }
+
+  /* PROGRESS CHART */
+  .mini-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 60px;
+    padding: 0.5rem 0;
+  }
+
+  .chart-bar {
+    flex: 1;
+    background: var(--gold-dim);
+    border-radius: 2px 2px 0 0;
+    transition: background 0.2s;
+    cursor: pointer;
+  }
+
+  .chart-bar:hover { background: var(--gold); }
+
+  /* SELECT */
+  .form-select {
+    width: 100%;
+    background: var(--iron);
+    border: 1px solid var(--ash);
+    border-radius: var(--radius);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    padding: 0.65rem 0.9rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .form-select:focus { border-color: var(--gold-dim); }
+
+  /* SPLIT BADGE */
+  .split-badge {
+    display: inline-block;
+    padding: 0.25rem 0.6rem;
+    border-radius: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .badge-push { background: rgba(139,26,26,0.3); color: #e88; border: 1px solid rgba(139,26,26,0.5); }
+  .badge-pull { background: rgba(50,80,150,0.3); color: #88aaee; border: 1px solid rgba(50,80,150,0.5); }
+  .badge-legs { background: rgba(60,120,60,0.3); color: #88cc88; border: 1px solid rgba(60,120,60,0.5); }
+  .badge-upper { background: rgba(150,100,20,0.3); color: #ddaa44; border: 1px solid rgba(150,100,20,0.5); }
+  .badge-lower { background: rgba(100,50,130,0.3); color: #cc88ee; border: 1px solid rgba(100,50,130,0.5); }
+  .badge-rest { background: rgba(60,60,60,0.5); color: var(--mist); border: 1px solid var(--ash); }
+  .badge-custom { background: rgba(20,100,100,0.3); color: #66cccc; border: 1px solid rgba(20,100,100,0.5); }
+  .badge-full { background: rgba(180,120,20,0.3); color: #f0c060; border: 1px solid rgba(180,120,20,0.5); }
+
+  /* MODAL */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--charcoal);
+    border: 1px solid var(--ash);
+    border-radius: var(--radius-lg);
+    padding: 1.75rem;
+    width: 100%;
+    max-width: 480px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+    animation: slideUp 0.25s ease;
+  }
+
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    letter-spacing: 0.05em;
+    color: var(--gold);
+    margin-bottom: 1.25rem;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    justify-content: flex-end;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--steel);
+    margin-bottom: 1.5rem;
+  }
+
+  .tab {
+    padding: 0.6rem 1.25rem;
+    background: none;
+    border: none;
+    color: var(--mist);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.2s;
+  }
+
+  .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .tab:hover:not(.active) { color: var(--silver); }
+
+  /* TAGS / CHIPS */
+  .tag {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    background: var(--steel);
+    border-radius: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--silver);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .tag.selected { background: var(--gold-dim); color: var(--gold-light); }
+  .tag:hover:not(.selected) { background: var(--ash); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--charcoal);
+    border: 1px solid var(--gold-dim);
+    border-radius: var(--radius);
+    padding: 0.75rem 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--gold-light);
+    z-index: 9000;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow);
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* MOBILE TOGGLE */
+  .mobile-nav-toggle {
+    display: none;
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    z-index: 500;
+    background: var(--charcoal);
+    border: 1px solid var(--ash);
+    color: var(--gold);
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }
+
+  /* UTILITIES */
+  .flex { display: flex; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .gap-1 { gap: 0.5rem; }
+  .gap-2 { gap: 1rem; }
+  .mt-1 { margin-top: 0.5rem; }
+  .mt-2 { margin-top: 1rem; }
+  .mt-3 { margin-top: 1.5rem; }
+  .mb-1 { margin-bottom: 0.5rem; }
+  .mb-2 { margin-bottom: 1rem; }
+  .text-gold { color: var(--gold); }
+  .text-mist { color: var(--mist); }
+  .text-sm { font-size: 0.85rem; }
+  .text-mono { font-family: var(--font-mono); }
+  .italic { font-style: italic; }
+  .divider { height: 1px; background: var(--steel); margin: 1rem 0; }
+  .scrollable { max-height: 300px; overflow-y: auto; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 1rem; padding-top: 4rem; }
+    .mobile-nav-toggle { display: block; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+    .week-grid { grid-template-columns: repeat(4, 1fr); }
+    .exercise-row { grid-template-columns: 1fr 65px 65px 65px auto; }
+  }
+
+  @media (max-width: 480px) {
+    .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .week-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="setup-box">
+    <div class="setup-title">⚙️ Connect Supabase</div>
+    <p class="setup-desc">
+      Built By Faith uses <a href="https://supabase.com" target="_blank">Supabase</a> for secure login and data storage.
+      Create a free project at supabase.com, then enter your credentials below.
+    </p>
+    <div class="setup-note">
+      1. Go to supabase.com → New Project<br>
+      2. Project Settings → API<br>
+      3. Copy "Project URL" and "anon/public" key below<br>
+      4. Run the SQL in the console (button below)
+    </div>
+    <div class="form-group">
+      <label class="form-label">Supabase Project URL</label>
+      <input class="form-input" id="sb-url" placeholder="https://xxxx.supabase.co" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Supabase Anon Key</label>
+      <input class="form-input" id="sb-key" placeholder="eyJhbGci..." />
+    </div>
+    <button class="btn btn-outline btn-sm mb-2" onclick="showSqlModal()">📋 View Setup SQL</button>
+    <button class="btn btn-gold mt-1" onclick="saveSupabaseConfig()">Connect & Continue</button>
+    <p class="text-mist text-sm mt-2 italic">Your credentials are stored only in your browser's localStorage.</p>
+  </div>
+</div>
+
+<!-- SQL MODAL -->
+<div class="modal-backdrop" id="sql-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-title">Database Setup SQL</div>
+    <p class="text-mist text-sm mb-2">Run this in your Supabase SQL Editor (Database → SQL Editor → New query)</p>
+    <pre style="background:var(--iron);border:1px solid var(--ash);border-radius:var(--radius);padding:1rem;font-size:0.72rem;overflow-x:auto;color:#aaa;line-height:1.6;white-space:pre-wrap;" id="sql-content"></pre>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="copySql()">📋 Copy SQL</button>
+      <button class="btn btn-gold btn-sm" onclick="closeModal('sql-modal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-cross">✝️</div>
+  <div class="auth-title">Built By Faith</div>
+  <p class="auth-tagline">Train the body. Feed the soul. Track the journey.</p>
+  <div class="auth-box">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+    </div>
+    <div id="auth-error" class="auth-error"></div>
+    <div id="login-form">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" id="login-email" type="email" placeholder="you@email.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="login-password" type="password" placeholder="••••••••" />
+      </div>
+      <button class="btn btn-gold mt-1" onclick="signIn()">Sign In</button>
+    </div>
+    <div id="signup-form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Name</label>
+        <input class="form-input" id="signup-name" placeholder="Your name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" id="signup-email" type="email" placeholder="you@email.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="signup-password" type="password" placeholder="min 6 characters" />
+      </div>
+      <button class="btn btn-gold mt-1" onclick="signUp()">Create Account</button>
+    </div>
+    <p class="text-mist text-sm mt-2" style="text-align:center">
+      <span style="cursor:pointer;color:var(--gold-dim)" onclick="showSetupScreen()">⚙️ Configure Supabase</span>
+    </p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <button class="mobile-nav-toggle" onclick="toggleSidebar()">☰</button>
+
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-text">Built By Faith</div>
+      <div class="sidebar-logo-sub">✝ Train. Nourish. Believe.</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">🏠</span> Dashboard</div>
+      <div class="nav-section">Train</div>
+      <div class="nav-item" onclick="showPage('planner')"><span class="nav-icon">📅</span> Weekly Planner</div>
+      <div class="nav-item" onclick="showPage('workout')"><span class="nav-icon">🏋️</span> Log Workout</div>
+      <div class="nav-item" onclick="showPage('history')"><span class="nav-icon">📊</span> Workout History</div>
+      <div class="nav-section">Nourish</div>
+      <div class="nav-item" onclick="showPage('nutrition')"><span class="nav-icon">🥗</span> Nutrition Log</div>
+      <div class="nav-section">Body</div>
+      <div class="nav-item" onclick="showPage('metrics')"><span class="nav-icon">📏</span> Body Metrics</div>
+      <div class="nav-section">Faith</div>
+      <div class="nav-item" onclick="showPage('verses')"><span class="nav-icon">✝️</span> Scripture Log</div>
+      <div class="nav-section">Settings</div>
+      <div class="nav-item" onclick="showPage('settings')"><span class="nav-icon">⚙️</span> Settings</div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="user-avatar" id="user-avatar">T</div>
+        <span id="user-name-display" style="font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;">Loading...</span>
+      </div>
+      <button class="btn btn-outline btn-sm" style="width:100%" onclick="signOut()">Sign Out</button>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title" id="dashboard-greeting">Good Morning</div>
+        <div class="page-subtitle" id="dashboard-date">Loading...</div>
+      </div>
+
+      <!-- Daily Verse -->
+      <div class="verse-card mb-2" id="daily-verse-card">
+        <div class="verse-text" id="daily-verse-text">Loading verse...</div>
+        <span class="verse-ref" id="daily-verse-ref"></span>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="grid-4 mb-2">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-workouts">0</div>
+          <div class="stat-label">Workouts This Week</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-calories">0</div>
+          <div class="stat-label">Calories Today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-weight">—</div>
+          <div class="stat-label">Current Weight</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-verses">0</div>
+          <div class="stat-label">Verses Logged</div>
+        </div>
+      </div>
+
+      <!-- Today's Plan -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Today's Plan</div>
+          <div id="today-plan-content">
+            <p class="text-mist italic">No workout planned for today.</p>
+            <button class="btn btn-outline btn-sm mt-2" onclick="showPage('planner')">Set Up Week →</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Quick Log</div>
+          <div style="display:flex;flex-direction:column;gap:0.75rem">
+            <button class="btn btn-gold" onclick="showPage('workout')">🏋️ Log Workout</button>
+            <button class="btn btn-outline" onclick="showPage('nutrition')">🥗 Log Nutrition</button>
+            <button class="btn btn-outline" onclick="openVerseModal()">✝️ Log Scripture</button>
+            <button class="btn btn-outline" onclick="showPage('metrics')">📏 Log Body Weight</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WEEKLY PLANNER -->
+    <div class="page" id="page-planner">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Weekly Planner</div>
+          <div class="page-subtitle">Set your split for the week</div>
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="savePlan()">Save Plan</button>
+      </div>
+
+      <div class="card mb-2">
+        <div class="card-title">Choose Your Split</div>
+        <div class="tabs" id="split-tabs">
+          <button class="tab active" onclick="selectSplit('ppl')">Push/Pull/Legs</button>
+          <button class="tab" onclick="selectSplit('ul')">Upper/Lower</button>
+          <button class="tab" onclick="selectSplit('fullbody')">Full Body</button>
+          <button class="tab" onclick="selectSplit('custom')">Custom</button>
+        </div>
+        <div id="split-preview"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">This Week</div>
+        <div class="week-grid" id="planner-week"></div>
+      </div>
+    </div>
+
+    <!-- LOG WORKOUT -->
+    <div class="page" id="page-workout">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Log Workout</div>
+          <div class="page-subtitle" id="workout-log-date">Today</div>
+        </div>
+        <button class="btn btn-gold" onclick="saveWorkout()">Save Workout</button>
+      </div>
+
+      <div class="grid-2 mb-2">
+        <div class="card">
+          <div class="card-title">Workout Type</div>
+          <select class="form-select mb-1" id="workout-type-select">
+            <option value="push">Push Day</option>
+            <option value="pull">Pull Day</option>
+            <option value="legs">Leg Day</option>
+            <option value="upper">Upper Body</option>
+            <option value="lower">Lower Body</option>
+            <option value="fullbody">Full Body</option>
+            <option value="rest">Rest / Active Recovery</option>
+            <option value="custom">Custom</option>
+          </select>
+          <div class="form-group mt-1">
+            <label class="form-label">Notes (optional)</label>
+            <input class="form-input" id="workout-notes" placeholder="How did it feel?" />
+          </div>
+          <div class="form-group mt-1">
+            <label class="form-label">Duration (minutes)</label>
+            <input class="form-input" id="workout-duration" type="number" placeholder="60" />
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Suggested Exercises</div>
+          <div id="suggested-exercises" class="text-mist italic text-sm">Select a workout type to see suggestions.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex-between mb-2">
+          <div class="card-title" style="margin-bottom:0">Exercise Log</div>
+          <button class="btn btn-outline btn-sm" onclick="addExerciseRow()">+ Add Exercise</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 80px 80px 80px auto;gap:0.5rem;margin-bottom:0.5rem;padding-bottom:0.5rem;border-bottom:1px solid var(--steel)">
+          <div class="col-header">Exercise</div>
+          <div class="col-header">Sets</div>
+          <div class="col-header">Reps</div>
+          <div class="col-header">Weight (lbs)</div>
+          <div></div>
+        </div>
+        <div id="exercise-log-rows"></div>
+      </div>
+    </div>
+
+    <!-- WORKOUT HISTORY -->
+    <div class="page" id="page-history">
+      <div class="page-header">
+        <div class="page-title">Workout History</div>
+        <div class="page-subtitle">Your training record</div>
+      </div>
+      <div class="card">
+        <div id="history-content">
+          <p class="text-mist italic">No workouts logged yet. Hit the gym!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- NUTRITION -->
+    <div class="page" id="page-nutrition">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Nutrition Log</div>
+          <div class="page-subtitle" id="nutrition-date-display">Today</div>
+        </div>
+        <div class="flex gap-1">
+          <button class="btn btn-outline btn-sm" onclick="changeNutritionDate(-1)">← Prev</button>
+          <button class="btn btn-outline btn-sm" onclick="changeNutritionDate(1)">Next →</button>
+        </div>
+      </div>
+
+      <!-- Macro Summary -->
+      <div class="card mb-2">
+        <div class="card-title">Today's Macros</div>
+        <div class="grid-4 mb-2">
+          <div class="stat-card"><div class="stat-value" id="nut-cal">0</div><div class="stat-label">Calories</div></div>
+          <div class="stat-card"><div class="stat-value" id="nut-protein">0g</div><div class="stat-label">Protein</div></div>
+          <div class="stat-card"><div class="stat-value" id="nut-carbs">0g</div><div class="stat-label">Carbs</div></div>
+          <div class="stat-card"><div class="stat-value" id="nut-fat">0g</div><div class="stat-label">Fat</div></div>
+        </div>
+        <div class="macro-bar-wrap"><div class="macro-label"><span>Calories</span><span id="cal-pct">0%</span></div><div class="macro-bar"><div class="macro-fill fill-calories" id="cal-bar" style="width:0%"></div></div></div>
+        <div class="macro-bar-wrap"><div class="macro-label"><span>Protein</span><span id="prot-pct">0%</span></div><div class="macro-bar"><div class="macro-fill fill-protein" id="prot-bar" style="width:0%"></div></div></div>
+        <div class="macro-bar-wrap"><div class="macro-label"><span>Carbs</span><span id="carb-pct">0%</span></div><div class="macro-bar"><div class="macro-fill fill-carbs" id="carb-bar" style="width:0%"></div></div></div>
+        <div class="macro-bar-wrap"><div class="macro-label"><span>Fat</span><span id="fat-pct">0%</span></div><div class="macro-bar"><div class="macro-fill fill-fat" id="fat-bar" style="width:0%"></div></div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Add Food</div>
+          <div class="form-group"><label class="form-label">Food Name</label><input class="form-input" id="food-name" placeholder="e.g. Grilled Chicken Breast" /></div>
+          <div class="grid-2" style="gap:0.75rem">
+            <div class="form-group"><label class="form-label">Calories</label><input class="form-input" id="food-cal" type="number" placeholder="0" /></div>
+            <div class="form-group"><label class="form-label">Protein (g)</label><input class="form-input" id="food-protein" type="number" placeholder="0" /></div>
+            <div class="form-group"><label class="form-label">Carbs (g)</label><input class="form-input" id="food-carbs" type="number" placeholder="0" /></div>
+            <div class="form-group"><label class="form-label">Fat (g)</label><input class="form-input" id="food-fat" type="number" placeholder="0" /></div>
+          </div>
+          <select class="form-select mb-1" id="food-meal">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snack">Snack</option>
+          </select>
+          <button class="btn btn-gold mt-1" onclick="addFood()">Add Food</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Food Log</div>
+          <div id="food-log-list" class="scrollable">
+            <p class="text-mist italic text-sm">No food logged yet today.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BODY METRICS -->
+    <div class="page" id="page-metrics">
+      <div class="page-header">
+        <div class="page-title">Body Metrics</div>
+        <div class="page-subtitle">Track your physical progress</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Log Today's Metrics</div>
+          <div class="form-group"><label class="form-label">Body Weight (lbs)</label><input class="form-input" id="metric-weight" type="number" placeholder="175" /></div>
+          <div class="form-group"><label class="form-label">Body Fat % (optional)</label><input class="form-input" id="metric-bf" type="number" placeholder="15" /></div>
+          <div class="form-group"><label class="form-label">Waist (inches, optional)</label><input class="form-input" id="metric-waist" type="number" placeholder="32" /></div>
+          <div class="form-group"><label class="form-label">Notes</label><input class="form-input" id="metric-notes" placeholder="Feeling strong today" /></div>
+          <button class="btn btn-gold mt-1" onclick="saveMetrics()">Log Metrics</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Weight History</div>
+          <div class="mini-chart" id="weight-chart"></div>
+          <div class="divider"></div>
+          <div class="metric-timeline" id="metrics-timeline">
+            <p class="text-mist italic text-sm">No entries yet.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCRIPTURE LOG -->
+    <div class="page" id="page-verses">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Scripture Log</div>
+          <div class="page-subtitle">Your faith journey in verses</div>
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="openVerseModal()">+ Add Verse</button>
+      </div>
+
+      <div id="verse-log-list">
+        <p class="text-mist italic">No verses logged yet. Start with one that moves you.</p>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div class="page-title">Settings</div>
+        <div class="page-subtitle">Customize your experience</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Goals</div>
+          <div class="form-group"><label class="form-label">Daily Calorie Goal</label><input class="form-input" id="goal-calories" type="number" placeholder="2500" /></div>
+          <div class="form-group"><label class="form-label">Daily Protein Goal (g)</label><input class="form-input" id="goal-protein" type="number" placeholder="180" /></div>
+          <div class="form-group"><label class="form-label">Daily Carbs Goal (g)</label><input class="form-input" id="goal-carbs" type="number" placeholder="250" /></div>
+          <div class="form-group"><label class="form-label">Daily Fat Goal (g)</label><input class="form-input" id="goal-fat" type="number" placeholder="80" /></div>
+          <button class="btn btn-gold mt-1" onclick="saveGoals()">Save Goals</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Account</div>
+          <div class="form-group"><label class="form-label">Display Name</label><input class="form-input" id="settings-name" placeholder="Your name" /></div>
+          <button class="btn btn-gold mt-1" onclick="saveName()">Update Name</button>
+          <div class="divider"></div>
+          <button class="btn btn-outline" style="width:100%" onclick="showSetupScreen()">⚙️ Reconnect Supabase</button>
+          <button class="btn btn-danger mt-1" style="width:100%" onclick="signOut()">Sign Out</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- VERSE LOG MODAL -->
+<div class="modal-backdrop" id="verse-modal">
+  <div class="modal">
+    <div class="modal-title">Log a Scripture</div>
+    <div class="form-group"><label class="form-label">Verse Text</label><textarea class="form-input" id="verse-text-input" rows="3" placeholder="For I can do all things through Christ who strengthens me..." style="resize:vertical"></textarea></div>
+    <div class="form-group"><label class="form-label">Reference</label><input class="form-input" id="verse-ref-input" placeholder="Philippians 4:13" /></div>
+    <div class="form-group"><label class="form-label">Reflection (optional)</label><input class="form-input" id="verse-reflection-input" placeholder="What does this verse mean to you today?" /></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('verse-modal')">Cancel</button>
+      <button class="btn btn-gold btn-sm" onclick="saveVerse()">Save Verse</button>
+    </div>
+  </div>
+</div>
+
+<!-- WORKOUT DAY MODAL -->
+<div class="modal-backdrop" id="day-modal">
+  <div class="modal">
+    <div class="modal-title" id="day-modal-title">Set Workout</div>
+    <select class="form-select mb-1" id="day-modal-type">
+      <option value="push">Push Day</option>
+      <option value="pull">Pull Day</option>
+      <option value="legs">Leg Day</option>
+      <option value="upper">Upper Body</option>
+      <option value="lower">Lower Body</option>
+      <option value="fullbody">Full Body</option>
+      <option value="rest">Rest Day</option>
+      <option value="custom">Custom</option>
+    </select>
+    <input class="form-input mt-1" id="day-modal-custom" placeholder="Custom workout name..." style="display:none" />
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('day-modal')">Cancel</button>
+      <button class="btn btn-gold btn-sm" onclick="saveDayType()">Set Day</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== SUPABASE CONFIG ==========
+let supabase = null;
+let currentUser = null;
+let currentUserName = '';
+
+const SETUP_SQL = `-- Built By Faith Database Setup
+-- Run this entire script in your Supabase SQL Editor
+
+-- Workouts table
+CREATE TABLE IF NOT EXISTS workouts (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  date DATE NOT NULL,
+  type TEXT NOT NULL,
+  notes TEXT,
+  duration INTEGER,
+  exercises JSONB DEFAULT '[]',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Nutrition log
+CREATE TABLE IF NOT EXISTS nutrition_logs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  date DATE NOT NULL,
+  meal TEXT NOT NULL,
+  food_name TEXT NOT NULL,
+  calories INTEGER DEFAULT 0,
+  protein NUMERIC DEFAULT 0,
+  carbs NUMERIC DEFAULT 0,
+  fat NUMERIC DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Body metrics
+CREATE TABLE IF NOT EXISTS body_metrics (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  date DATE NOT NULL,
+  weight NUMERIC,
+  body_fat NUMERIC,
+  waist NUMERIC,
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Scripture log
+CREATE TABLE IF NOT EXISTS scripture_logs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  date DATE NOT NULL,
+  verse_text TEXT NOT NULL,
+  reference TEXT,
+  reflection TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- User profiles
+CREATE TABLE IF NOT EXISTS user_profiles (
+  id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
+  display_name TEXT,
+  goal_calories INTEGER DEFAULT 2500,
+  goal_protein INTEGER DEFAULT 180,
+  goal_carbs INTEGER DEFAULT 250,
+  goal_fat INTEGER DEFAULT 80,
+  weekly_plan JSONB DEFAULT '{}',
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Row Level Security
+ALTER TABLE workouts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE nutrition_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE body_metrics ENABLE ROW LEVEL SECURITY;
+ALTER TABLE scripture_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_profiles ENABLE ROW LEVEL SECURITY;
+
+-- RLS Policies (users can only see their own data)
+CREATE POLICY "Users own workouts" ON workouts FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users own nutrition" ON nutrition_logs FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users own metrics" ON body_metrics FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users own scripture" ON scripture_logs FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users own profiles" ON user_profiles FOR ALL USING (auth.uid() = id);`;
+
+function initSupabase() {
+  const url = localStorage.getItem('bbf_sb_url');
+  const key = localStorage.getItem('bbf_sb_key');
+  if (!url || !key) return false;
+  supabase = window.supabase.createClient(url, key);
+  return true;
+}
+
+function saveSupabaseConfig() {
+  const url = document.getElementById('sb-url').value.trim();
+  const key = document.getElementById('sb-key').value.trim();
+  if (!url || !key) { alert('Please enter both URL and key.'); return; }
+  localStorage.setItem('bbf_sb_url', url);
+  localStorage.setItem('bbf_sb_key', key);
+  supabase = window.supabase.createClient(url, key);
+  showAuthScreen();
+}
+
+function showSetupScreen() {
+  document.getElementById('setup-screen').style.display = 'flex';
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'none';
+  const url = localStorage.getItem('bbf_sb_url') || '';
+  const key = localStorage.getItem('bbf_sb_key') || '';
+  if (url) document.getElementById('sb-url').value = url;
+  if (key) document.getElementById('sb-key').value = key;
+}
+
+function showAuthScreen() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function showSqlModal() {
+  document.getElementById('sql-content').textContent = SETUP_SQL;
+  document.getElementById('sql-modal').classList.add('open');
+}
+
+function copySql() {
+  navigator.clipboard.writeText(SETUP_SQL).then(() => showToast('SQL copied!'));
+}
+
+// ========== AUTH ==========
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='signup')));
+  document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('signup-form').style.display = tab === 'signup' ? 'block' : 'none';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function signIn() {
+  if (!supabase) { showAuthError('Supabase not configured. Click "Configure Supabase" below.'); return; }
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) { showAuthError(error.message); return; }
+  await loadApp(data.user);
+}
+
+async function signUp() {
+  if (!supabase) { showAuthError('Supabase not configured.'); return; }
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const password = document.getElementById('signup-password').value;
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) { showAuthError(error.message); return; }
+  if (data.user) {
+    await supabase.from('user_profiles').upsert({ id: data.user.id, display_name: name });
+    showToast('Account created! Check your email to confirm.');
+    switchAuthTab('login');
+  }
+}
+
+async function signOut() {
+  if (supabase) await supabase.auth.signOut();
+  currentUser = null;
+  showAuthScreen();
+}
+
+// ========== APP INIT ==========
+async function loadApp(user) {
+  currentUser = user;
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  // Load profile
+  const { data: profile } = await supabase.from('user_profiles').select('*').eq('id', user.id).single();
+  if (profile) {
+    currentUserName = profile.display_name || user.email.split('@')[0];
+    goals.calories = profile.goal_calories || 2500;
+    goals.protein = profile.goal_protein || 180;
+    goals.carbs = profile.goal_carbs || 250;
+    goals.fat = profile.goal_fat || 80;
+    if (profile.weekly_plan) weeklyPlan = profile.weekly_plan;
+    document.getElementById('goal-calories').value = goals.calories;
+    document.getElementById('goal-protein').value = goals.protein;
+    document.getElementById('goal-carbs').value = goals.carbs;
+    document.getElementById('goal-fat').value = goals.fat;
+    document.getElementById('settings-name').value = currentUserName;
+  } else {
+    currentUserName = user.email.split('@')[0];
+    await supabase.from('user_profiles').upsert({ id: user.id, display_name: currentUserName });
+  }
+
+  document.getElementById('user-name-display').textContent = currentUserName;
+  document.getElementById('user-avatar').textContent = currentUserName.charAt(0).toUpperCase();
+
+  initDashboard();
+  initPlannerPage();
+  renderWorkoutLog();
+  loadNutrition();
+  loadMetrics();
+  loadVerses();
+}
+
+// ========== VERSES DATA ==========
+const DAILY_VERSES = [
+  { text: "I can do all things through Christ who strengthens me.", ref: "Philippians 4:13" },
+  { text: "Do you not know that your bodies are temples of the Holy Spirit, who is in you, whom you have received from God? You are not your own.", ref: "1 Corinthians 6:19" },
+  { text: "For God has not given us a spirit of fear, but of power and of love and of a sound mind.", ref: "2 Timothy 1:7" },
+  { text: "But those who hope in the Lord will renew their strength. They will soar on wings like eagles; they will run and not grow weary, they will walk and not be faint.", ref: "Isaiah 40:31" },
+  { text: "Therefore, whether you eat or drink, or whatever you do, do all to the glory of God.", ref: "1 Corinthians 10:31" },
+  { text: "Be strong and courageous. Do not be afraid; do not be discouraged, for the Lord your God will be with you wherever you go.", ref: "Joshua 1:9" },
+  { text: "No discipline seems pleasant at the time, but painful. Later on, however, it produces a harvest of righteousness and peace for those who have been trained by it.", ref: "Hebrews 12:11" },
+  { text: "So whether you eat or drink or whatever you do, do it all for the glory of God.", ref: "1 Corinthians 10:31" },
+  { text: "The Lord is my strength and my shield; my heart trusts in him, and he helps me.", ref: "Psalm 28:7" },
+  { text: "Have I not commanded you? Be strong and courageous. Do not be afraid; do not be discouraged.", ref: "Joshua 1:9" },
+  { text: "Commit to the Lord whatever you do, and he will establish your plans.", ref: "Proverbs 16:3" },
+  { text: "And whatever you do, whether in word or deed, do it all in the name of the Lord Jesus.", ref: "Colossians 3:17" },
+  { text: "For physical training is of some value, but godliness has value for all things.", ref: "1 Timothy 4:8" },
+  { text: "Trust in the Lord with all your heart and lean not on your own understanding.", ref: "Proverbs 3:5" },
+  { text: "She sets about her work vigorously; her arms are strong for her tasks.", ref: "Proverbs 31:17" },
+];
+
+function getTodayVerse() {
+  const day = new Date().getDate();
+  return DAILY_VERSES[day % DAILY_VERSES.length];
+}
+
+// ========== EXERCISE DATABASE ==========
+const EXERCISE_DB = {
+  push: ["Bench Press", "Incline Dumbbell Press", "Overhead Press", "Tricep Pushdown", "Lateral Raises", "Cable Flyes", "Dips", "Push-Ups", "Close-Grip Bench Press", "Front Raises"],
+  pull: ["Pull-Ups / Lat Pulldown", "Barbell Row", "Seated Cable Row", "Face Pulls", "Bicep Curls", "Hammer Curls", "T-Bar Row", "Single-Arm Dumbbell Row", "Reverse Flyes", "Shrugs"],
+  legs: ["Barbell Squat", "Romanian Deadlift", "Leg Press", "Leg Curl", "Leg Extension", "Walking Lunges", "Hip Thrust", "Calf Raises", "Goblet Squat", "Bulgarian Split Squat"],
+  upper: ["Bench Press", "Pull-Ups", "Overhead Press", "Barbell Row", "Tricep Extension", "Bicep Curl", "Lateral Raises", "Face Pulls", "Dips", "Incline Press"],
+  lower: ["Squat", "Deadlift", "Leg Press", "Leg Curl", "Hip Thrust", "Calf Raises", "Bulgarian Split Squat", "Leg Extension", "Sumo Deadlift", "Box Jumps"],
+  fullbody: ["Squat", "Deadlift", "Bench Press", "Pull-Ups", "Overhead Press", "Barbell Row", "Lunges", "Dips", "Romanian Deadlift", "Face Pulls"],
+  rest: [],
+  custom: []
+};
+
+// ========== SPLIT PRESETS ==========
+const SPLIT_PRESETS = {
+  ppl: ['push','pull','legs','rest','push','pull','legs'],
+  ul: ['upper','lower','rest','upper','lower','rest','rest'],
+  fullbody: ['fullbody','rest','fullbody','rest','fullbody','rest','rest'],
+  custom: ['rest','rest','rest','rest','rest','rest','rest']
+};
+
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+let weeklyPlan = {};
+let currentSplit = 'ppl';
+let editingDayIndex = null;
+let currentNutritionDate = new Date();
+let goals = { calories: 2500, protein: 180, carbs: 250, fat: 80 };
+
+// ========== DASHBOARD ==========
+function initDashboard() {
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+  document.getElementById('dashboard-greeting').textContent = `${greeting}, ${currentUserName}`;
+  document.getElementById('dashboard-date').textContent = now.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+
+  const verse = getTodayVerse();
+  document.getElementById('daily-verse-text').textContent = verse.text;
+  document.getElementById('daily-verse-ref').textContent = '— ' + verse.ref;
+
+  updateDashboardStats();
+  showTodaysPlan();
+}
+
+async function updateDashboardStats() {
+  const today = getDateStr(new Date());
+  const weekStart = getWeekStart();
+
+  // Workouts this week
+  const { data: wk } = await supabase.from('workouts').select('id').eq('user_id', currentUser.id).gte('date', weekStart).neq('type','rest');
+  document.getElementById('stat-workouts').textContent = wk ? wk.length : 0;
+
+  // Calories today
+  const { data: nut } = await supabase.from('nutrition_logs').select('calories').eq('user_id', currentUser.id).eq('date', today);
+  const totalCal = nut ? nut.reduce((s,r) => s + (r.calories||0), 0) : 0;
+  document.getElementById('stat-calories').textContent = totalCal;
+
+  // Latest weight
+  const { data: met } = await supabase.from('body_metrics').select('weight').eq('user_id', currentUser.id).order('date',{ascending:false}).limit(1);
+  document.getElementById('stat-weight').textContent = met && met.length ? met[0].weight + ' lbs' : '—';
+
+  // Verse count
+  const { data: vrs } = await supabase.from('scripture_logs').select('id').eq('user_id', currentUser.id);
+  document.getElementById('stat-verses').textContent = vrs ? vrs.length : 0;
+}
+
+function showTodaysPlan() {
+  const dayIdx = new Date().getDay();
+  const type = weeklyPlan[dayIdx];
+  const el = document.getElementById('today-plan-content');
+  if (!type || type === 'rest') {
+    el.innerHTML = `<p class="text-mist italic">Rest day today. Recovery is part of the plan.</p><button class="btn btn-outline btn-sm mt-2" onclick="showPage('planner')">Edit Plan →</button>`;
+  } else {
+    const badge = getBadgeHTML(type);
+    el.innerHTML = `<div class="flex gap-1 mb-2" style="align-items:center">${badge}<span style="font-size:1rem">${capitalize(type)} Day</span></div>
+    <div id="today-exercises" class="text-sm text-mist">Loading...</div>
+    <button class="btn btn-gold btn-sm mt-2" onclick="goLogTodaysWorkout('${type}')">Log This Workout →</button>`;
+    const exs = (EXERCISE_DB[type]||[]).slice(0,5);
+    document.getElementById('today-exercises').textContent = exs.length ? 'Suggested: ' + exs.join(', ') : '';
+  }
+}
+
+function goLogTodaysWorkout(type) {
+  showPage('workout');
+  document.getElementById('workout-type-select').value = type;
+  updateSuggestedExercises();
+}
+
+// ========== PLANNER ==========
+function initPlannerPage() {
+  renderPlannerWeek();
+  updateSplitPreview(currentSplit);
+}
+
+function selectSplit(split) {
+  currentSplit = split;
+  document.querySelectorAll('#split-tabs .tab').forEach((t,i) => {
+    t.classList.toggle('active', ['ppl','ul','fullbody','custom'][i] === split);
+  });
+  const preset = SPLIT_PRESETS[split];
+  if (split !== 'custom') {
+    const today = new Date().getDay();
+    preset.forEach((type, i) => { weeklyPlan[i] = type; });
+  }
+  updateSplitPreview(split);
+  renderPlannerWeek();
+}
+
+function updateSplitPreview(split) {
+  const descriptions = {
+    ppl: 'Push/Pull/Legs is a classic 3-day split focusing on pushing muscles (chest, shoulders, triceps), pulling muscles (back, biceps), and legs. Run it twice a week with one rest day.',
+    ul: 'Upper/Lower splits your training into upper body and lower body days, allowing higher frequency per muscle group with adequate recovery.',
+    fullbody: 'Full body workouts 3x per week hit every major muscle group each session. Great for beginners and natural athletes optimizing frequency.',
+    custom: 'Set each day manually by clicking on the day cards below.'
+  };
+  document.getElementById('split-preview').innerHTML = `<p class="text-mist text-sm italic">${descriptions[split]}</p>`;
+}
+
+function renderPlannerWeek() {
+  const today = new Date().getDay();
+  const container = document.getElementById('planner-week');
+  container.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const type = weeklyPlan[i] || 'rest';
+    const isToday = i === today;
+    const card = document.createElement('div');
+    card.className = 'day-card' + (isToday ? ' today' : '') + (type !== 'rest' ? ' has-workout' : '');
+    card.innerHTML = `<div class="day-name">${DAY_NAMES[i]}</div><div class="day-type">${type.toUpperCase()}</div>`;
+    card.onclick = () => openDayModal(i);
+    container.appendChild(card);
+  }
+}
+
+function openDayModal(dayIdx) {
+  editingDayIndex = dayIdx;
+  const type = weeklyPlan[dayIdx] || 'rest';
+  document.getElementById('day-modal-title').textContent = `Set ${DAY_NAMES[dayIdx]}'s Workout`;
+  document.getElementById('day-modal-type').value = type;
+  document.getElementById('day-modal-custom').style.display = type === 'custom' ? 'block' : 'none';
+  document.getElementById('day-modal').classList.add('open');
+}
+
+document.getElementById && document.addEventListener('DOMContentLoaded', () => {
+  const sel = document.getElementById('day-modal-type');
+  if (sel) sel.addEventListener('change', () => {
+    document.getElementById('day-modal-custom').style.display = sel.value === 'custom' ? 'block' : 'none';
+  });
+});
+
+function saveDayType() {
+  if (editingDayIndex === null) return;
+  weeklyPlan[editingDayIndex] = document.getElementById('day-modal-type').value;
+  closeModal('day-modal');
+  renderPlannerWeek();
+}
+
+async function savePlan() {
+  await supabase.from('user_profiles').upsert({ id: currentUser.id, weekly_plan: weeklyPlan, updated_at: new Date().toISOString() });
+  showToast('Weekly plan saved!');
+  showTodaysPlan();
+}
+
+// ========== WORKOUT LOG ==========
+let exerciseRows = [];
+
+function renderWorkoutLog() {
+  document.getElementById('workout-log-date').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+  exerciseRows = [];
+  document.getElementById('exercise-log-rows').innerHTML = '';
+  document.getElementById('workout-type-select').onchange = updateSuggestedExercises;
+  addExerciseRow();
+  addExerciseRow();
+  addExerciseRow();
+}
+
+function updateSuggestedExercises() {
+  const type = document.getElementById('workout-type-select').value;
+  const exs = EXERCISE_DB[type] || [];
+  const el = document.getElementById('suggested-exercises');
+  if (!exs.length) { el.innerHTML = '<span class="text-mist italic">Rest day — stretch, foam roll, and recover.</span>'; return; }
+  el.innerHTML = exs.map(e => `<span class="tag" onclick="addExerciseFromSuggestion('${e}')">${e}</span>`).join(' ');
+}
+
+function addExerciseFromSuggestion(name) {
+  addExerciseRow(name);
+}
+
+function addExerciseRow(name = '') {
+  const id = Date.now() + Math.random();
+  exerciseRows.push(id);
+  const row = document.createElement('div');
+  row.className = 'exercise-row';
+  row.id = 'row-' + id;
+  row.innerHTML = `
+    <input class="set-input" style="text-align:left" placeholder="Exercise name" value="${name}" data-field="name" />
+    <input class="set-input" type="number" placeholder="3" data-field="sets" />
+    <input class="set-input" type="number" placeholder="10" data-field="reps" />
+    <input class="set-input" type="number" placeholder="135" data-field="weight" />
+    <button style="background:none;border:none;color:var(--mist);cursor:pointer;font-size:1.1rem" onclick="removeExerciseRow('${id}')">✕</button>`;
+  document.getElementById('exercise-log-rows').appendChild(row);
+}
+
+function removeExerciseRow(id) {
+  const el = document.getElementById('row-' + id);
+  if (el) el.remove();
+  exerciseRows = exerciseRows.filter(r => r !== id);
+}
+
+async function saveWorkout() {
+  const type = document.getElementById('workout-type-select').value;
+  const notes = document.getElementById('workout-notes').value;
+  const duration = parseInt(document.getElementById('workout-duration').value) || null;
+  const exercises = [];
+
+  document.querySelectorAll('.exercise-row').forEach(row => {
+    const name = row.querySelector('[data-field="name"]').value.trim();
+    const sets = row.querySelector('[data-field="sets"]').value;
+    const reps = row.querySelector('[data-field="reps"]').value;
+    const weight = row.querySelector('[data-field="weight"]').value;
+    if (name) exercises.push({ name, sets: parseInt(sets)||null, reps: parseInt(reps)||null, weight: parseFloat(weight)||null });
+  });
+
+  const { error } = await supabase.from('workouts').insert({
+    user_id: currentUser.id,
+    date: getDateStr(new Date()),
+    type, notes, duration,
+    exercises: JSON.stringify(exercises)
+  });
+
+  if (error) { showToast('Error saving: ' + error.message); return; }
+  showToast('Workout saved! 💪');
+  renderWorkoutLog();
+  loadHistory();
+  updateDashboardStats();
+}
+
+// ========== HISTORY ==========
+async function loadHistory() {
+  const { data } = await supabase.from('workouts').select('*').eq('user_id', currentUser.id).order('date', {ascending:false}).limit(30);
+  const el = document.getElementById('history-content');
+  if (!data || !data.length) { el.innerHTML = '<p class="text-mist italic">No workouts logged yet. Hit the gym!</p>'; return; }
+  el.innerHTML = data.map(w => {
+    const exs = typeof w.exercises === 'string' ? JSON.parse(w.exercises) : (w.exercises || []);
+    return `<div style="padding:1rem 0;border-bottom:1px solid var(--steel)">
+      <div class="flex-between mb-1">
+        <div class="flex gap-1" style="align-items:center">${getBadgeHTML(w.type)}<strong>${capitalize(w.type)} Day</strong></div>
+        <span class="text-mono text-sm text-mist">${w.date}${w.duration ? ' · ' + w.duration + 'min' : ''}</span>
+      </div>
+      ${exs.length ? `<div class="text-sm text-mist">${exs.map(e => `${e.name}${e.sets?` ${e.sets}×${e.reps}`:''}`).join(' · ')}</div>` : ''}
+      ${w.notes ? `<div class="text-sm italic text-mist mt-1">"${w.notes}"</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ========== NUTRITION ==========
+async function loadNutrition() {
+  const dateStr = getDateStr(currentNutritionDate);
+  document.getElementById('nutrition-date-display').textContent = currentNutritionDate.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+  const { data } = await supabase.from('nutrition_logs').select('*').eq('user_id', currentUser.id).eq('date', dateStr).order('created_at');
+  renderNutritionLog(data || []);
+}
+
+function changeNutritionDate(delta) {
+  currentNutritionDate.setDate(currentNutritionDate.getDate() + delta);
+  loadNutrition();
+}
+
+function renderNutritionLog(entries) {
+  const totals = entries.reduce((acc, e) => ({
+    cal: acc.cal + (e.calories||0),
+    protein: acc.protein + (e.protein||0),
+    carbs: acc.carbs + (e.carbs||0),
+    fat: acc.fat + (e.fat||0)
+  }), { cal:0, protein:0, carbs:0, fat:0 });
+
+  document.getElementById('nut-cal').textContent = totals.cal;
+  document.getElementById('nut-protein').textContent = totals.protein + 'g';
+  document.getElementById('nut-carbs').textContent = totals.carbs + 'g';
+  document.getElementById('nut-fat').textContent = totals.fat + 'g';
+
+  const pct = (v, g) => Math.min(100, Math.round(v/g*100));
+  const set = (id, barId, v, g) => {
+    const p = pct(v,g);
+    document.getElementById(id).textContent = p + '%';
+    document.getElementById(barId).style.width = p + '%';
+  };
+  set('cal-pct','cal-bar', totals.cal, goals.calories);
+  set('prot-pct','prot-bar', totals.protein, goals.protein);
+  set('carb-pct','carb-bar', totals.carbs, goals.carbs);
+  set('fat-pct','fat-bar', totals.fat, goals.fat);
+
+  const meals = { breakfast:[], lunch:[], dinner:[], snack:[] };
+  entries.forEach(e => { if (meals[e.meal]) meals[e.meal].push(e); });
+  const listEl = document.getElementById('food-log-list');
+  if (!entries.length) { listEl.innerHTML = '<p class="text-mist italic text-sm">No food logged yet today.</p>'; return; }
+  listEl.innerHTML = Object.entries(meals).filter(([,arr]) => arr.length).map(([meal, arr]) =>
+    `<div class="text-mono text-sm mb-1" style="color:var(--gold);text-transform:uppercase;letter-spacing:0.1em">${meal}</div>` +
+    arr.map(e => `<div class="food-item">
+      <span>${e.food_name}</span>
+      <div class="food-macros">
+        <span>${e.calories} cal</span><span>${e.protein}g P</span><span>${e.carbs}g C</span><span>${e.fat}g F</span>
+        <button style="background:none;border:none;color:var(--mist);cursor:pointer" onclick="deleteFood('${e.id}')">✕</button>
+      </div>
+    </div>`).join('')
+  ).join('<div class="divider"></div>');
+}
+
+async function addFood() {
+  const name = document.getElementById('food-name').value.trim();
+  if (!name) { showToast('Enter a food name'); return; }
+  const { error } = await supabase.from('nutrition_logs').insert({
+    user_id: currentUser.id,
+    date: getDateStr(currentNutritionDate),
+    meal: document.getElementById('food-meal').value,
+    food_name: name,
+    calories: parseInt(document.getElementById('food-cal').value)||0,
+    protein: parseFloat(document.getElementById('food-protein').value)||0,
+    carbs: parseFloat(document.getElementById('food-carbs').value)||0,
+    fat: parseFloat(document.getElementById('food-fat').value)||0,
+  });
+  if (error) { showToast('Error: ' + error.message); return; }
+  ['food-name','food-cal','food-protein','food-carbs','food-fat'].forEach(id => document.getElementById(id).value = '');
+  loadNutrition();
+  updateDashboardStats();
+  showToast('Food logged!');
+}
+
+async function deleteFood(id) {
+  await supabase.from('nutrition_logs').delete().eq('id', id);
+  loadNutrition();
+  updateDashboardStats();
+}
+
+// ========== BODY METRICS ==========
+async function loadMetrics() {
+  const { data } = await supabase.from('body_metrics').select('*').eq('user_id', currentUser.id).order('date', {ascending:false}).limit(20);
+  renderMetrics(data || []);
+}
+
+function renderMetrics(entries) {
+  const timeline = document.getElementById('metrics-timeline');
+  if (!entries.length) { timeline.innerHTML = '<p class="text-mist italic text-sm">No entries yet.</p>'; return; }
+  timeline.innerHTML = entries.map(e =>
+    `<div class="metric-entry">
+      <div><div class="metric-val">${e.weight ? e.weight + ' lbs' : '—'}</div>${e.body_fat ? `<div class="text-sm text-mist">${e.body_fat}% BF</div>` : ''}</div>
+      <div style="text-align:right"><div class="metric-date">${e.date}</div>${e.notes ? `<div class="text-sm text-mist italic">${e.notes}</div>` : ''}</div>
+    </div>`).join('');
+
+  // Mini chart
+  const weights = entries.filter(e => e.weight).slice(0,10).reverse();
+  const chart = document.getElementById('weight-chart');
+  if (weights.length < 2) { chart.innerHTML = '<span class="text-mist text-sm italic">Log more entries to see your trend.</span>'; return; }
+  const min = Math.min(...weights.map(e => e.weight));
+  const max = Math.max(...weights.map(e => e.weight));
+  const range = max - min || 1;
+  chart.innerHTML = weights.map(e => {
+    const h = Math.max(10, Math.round(((e.weight - min) / range) * 50) + 10);
+    return `<div class="chart-bar" style="height:${h}px" title="${e.date}: ${e.weight} lbs"></div>`;
+  }).join('');
+}
+
+async function saveMetrics() {
+  const weight = parseFloat(document.getElementById('metric-weight').value) || null;
+  const bf = parseFloat(document.getElementById('metric-bf').value) || null;
+  const waist = parseFloat(document.getElementById('metric-waist').value) || null;
+  const notes = document.getElementById('metric-notes').value;
+  if (!weight && !bf && !waist) { showToast('Enter at least one metric'); return; }
+  const { error } = await supabase.from('body_metrics').insert({ user_id: currentUser.id, date: getDateStr(new Date()), weight, body_fat: bf, waist, notes });
+  if (error) { showToast('Error: ' + error.message); return; }
+  ['metric-weight','metric-bf','metric-waist','metric-notes'].forEach(id => document.getElementById(id).value = '');
+  loadMetrics();
+  updateDashboardStats();
+  showToast('Metrics logged!');
+}
+
+// ========== SCRIPTURE ==========
+async function loadVerses() {
+  const { data } = await supabase.from('scripture_logs').select('*').eq('user_id', currentUser.id).order('created_at', {ascending:false});
+  renderVerses(data || []);
+}
+
+function renderVerses(entries) {
+  const el = document.getElementById('verse-log-list');
+  if (!entries.length) { el.innerHTML = '<p class="text-mist italic">No verses logged yet. Start with one that moves you.</p>'; return; }
+  el.innerHTML = entries.map(e => `
+    <div class="verse-log-item">
+      <div class="verse-log-text">"${e.verse_text}"</div>
+      ${e.reflection ? `<div class="text-sm text-mist italic mb-1">${e.reflection}</div>` : ''}
+      <div class="verse-log-meta">
+        <span>${e.reference || ''}</span>
+        <div class="flex gap-1" style="align-items:center">
+          <span>${e.date}</span>
+          <button style="background:none;border:none;color:var(--mist);cursor:pointer;font-size:0.8rem" onclick="deleteVerse('${e.id}')">✕</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function openVerseModal() {
+  document.getElementById('verse-text-input').value = '';
+  document.getElementById('verse-ref-input').value = '';
+  document.getElementById('verse-reflection-input').value = '';
+  document.getElementById('verse-modal').classList.add('open');
+}
+
+async function saveVerse() {
+  const text = document.getElementById('verse-text-input').value.trim();
+  const ref = document.getElementById('verse-ref-input').value.trim();
+  const reflection = document.getElementById('verse-reflection-input').value.trim();
+  if (!text) { showToast('Enter a verse'); return; }
+  const { error } = await supabase.from('scripture_logs').insert({ user_id: currentUser.id, date: getDateStr(new Date()), verse_text: text, reference: ref, reflection });
+  if (error) { showToast('Error: ' + error.message); return; }
+  closeModal('verse-modal');
+  loadVerses();
+  updateDashboardStats();
+  showToast('Scripture saved! ✝️');
+}
+
+async function deleteVerse(id) {
+  await supabase.from('scripture_logs').delete().eq('id', id);
+  loadVerses();
+  updateDashboardStats();
+}
+
+// ========== SETTINGS ==========
+async function saveGoals() {
+  goals.calories = parseInt(document.getElementById('goal-calories').value)||2500;
+  goals.protein = parseInt(document.getElementById('goal-protein').value)||180;
+  goals.carbs = parseInt(document.getElementById('goal-carbs').value)||250;
+  goals.fat = parseInt(document.getElementById('goal-fat').value)||80;
+  await supabase.from('user_profiles').upsert({ id: currentUser.id, goal_calories: goals.calories, goal_protein: goals.protein, goal_carbs: goals.carbs, goal_fat: goals.fat, updated_at: new Date().toISOString() });
+  showToast('Goals saved!');
+}
+
+async function saveName() {
+  const name = document.getElementById('settings-name').value.trim();
+  if (!name) return;
+  currentUserName = name;
+  document.getElementById('user-name-display').textContent = name;
+  document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
+  await supabase.from('user_profiles').upsert({ id: currentUser.id, display_name: name, updated_at: new Date().toISOString() });
+  showToast('Name updated!');
+}
+
+// ========== NAV ==========
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => { if (n.textContent.toLowerCase().includes(name.toLowerCase().slice(0,4))) n.classList.add('active'); });
+  if (name === 'history') loadHistory();
+  if (name === 'metrics') loadMetrics();
+  if (name === 'verses') loadVerses();
+  if (name === 'nutrition') loadNutrition();
+  if (document.getElementById('sidebar').classList.contains('open')) toggleSidebar();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ========== MODALS ==========
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+document.querySelectorAll('.modal-backdrop').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ========== TOAST ==========
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ========== HELPERS ==========
+function getDateStr(d) {
+  return d.toISOString().split('T')[0];
+}
+
+function getWeekStart() {
+  const d = new Date();
+  d.setDate(d.getDate() - d.getDay());
+  return getDateStr(d);
+}
+
+function capitalize(s) {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+}
+
+function getBadgeHTML(type) {
+  const classes = { push:'badge-push', pull:'badge-pull', legs:'badge-legs', upper:'badge-upper', lower:'badge-lower', rest:'badge-rest', custom:'badge-custom', fullbody:'badge-full' };
+  return `<span class="split-badge ${classes[type]||'badge-custom'}">${type}</span>`;
+}
+
+// ========== BOOT ==========
+window.addEventListener('load', async () => {
+  // Wire dynamic select for workout type
+  setTimeout(() => {
+    const sel = document.getElementById('workout-type-select');
+    if (sel) sel.addEventListener('change', updateSuggestedExercises);
+    const dayModalSel = document.getElementById('day-modal-type');
+    if (dayModalSel) dayModalSel.addEventListener('change', () => {
+      document.getElementById('day-modal-custom').style.display = dayModalSel.value === 'custom' ? 'block' : 'none';
+    });
+  }, 100);
+
+  if (!initSupabase()) {
+    showSetupScreen();
+    return;
+  }
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.user) {
+    await loadApp(session.user);
+  } else {
+    showAuthScreen();
+  }
+
+  supabase.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'SIGNED_IN' && session?.user && !currentUser) {
+      await loadApp(session.user);
+    } else if (event === 'SIGNED_OUT') {
+      currentUser = null;
+      showAuthScreen();
+    }
+  });
+});
+</script>
+</body>
+</html>
